@@ -2,141 +2,913 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AISYAHKU – Lanjut Kata</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aisyahku Hijaiyah</title>
+    
+    <!-- Tailwind CSS untuk styling responsif dan UI -->
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts: Baloo 2 untuk gaya kartun yang ramah anak -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Canvas Confetti untuk animasi bintang berjatuhan -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- Tone.js untuk efek suara (BGM dan SFX) tanpa butuh aset eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
     <style>
-        .page { display: none; }
-        .page.active { display: block; }
-        .star { position: fixed; font-size: 24px; animation: starFall 1s linear forwards; pointer-events: none; z-index: 100; }
-        @keyframes starFall { 0% { transform: translateY(-50px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
+        body {
+            font-family: 'Baloo 2', cursive;
+            background-color: #f0f9ff;
+            /* Mencegah highlight teks saat anak-anak men-tap layar */
+            -webkit-user-select: none;
+            user-select: none;
+            overflow: hidden; 
+        }
+        
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            direction: rtl;
+        }
+
+        /* Container utama menyerupai layar HP */
+        #app-container {
+            max-width: 420px;
+            height: 100dvh;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #a7f3d0 0%, #60a5fa 100%);
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Animasi Kustom */
+        @keyframes bounce-slight {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-bounce-slight {
+            animation: bounce-slight 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse-star {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+        .star-pulse {
+            animation: pulse-star 1.5s infinite;
+        }
+
+        /* Tombol 3D bergaya kartun */
+        .btn-3d {
+            transition: all 0.1s;
+            border-bottom: 5px solid rgba(0,0,0,0.2);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            border-bottom: 1px solid rgba(0,0,0,0.2);
+        }
+
+        /* Transisi layar */
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            flex-direction: column;
+            padding: 1.5rem;
+            box-sizing: border-box;
+            background: linear-gradient(135deg, #a7f3d0 0%, #60a5fa 100%);
+            z-index: 10;
+        }
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Feedback Overlay */
+        #feedback-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        #feedback-overlay.active {
+            display: flex;
+        }
+
+        .cert-border {
+            border: 10px solid #fbbf24;
+            border-radius: 20px;
+            padding: 20px;
+            background: white;
+            text-align: center;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.1);
+        }
     </style>
 </head>
-<body class="bg-blue-50 min-h-screen font-sans p-4">
+<body>
 
-    <div id="login-page" class="page active max-w-md mx-auto mt-20 text-center">
-        <h1 class="text-4xl font-bold mb-8 text-blue-600">🔐 AISYAHKU</h1>
-        <input type="password" id="main-password" placeholder="Masukkan Password" class="p-4 w-full rounded-2xl border-2 border-blue-200 mb-4 text-center">
-        <button onclick="checkPassword()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg">MASUK</button>
-    </div>
-
-    <div id="home-page" class="page max-w-md mx-auto mt-10 text-center">
-        <h1 class="text-3xl font-bold mb-8 text-blue-800">AISYAHKU – LANJUT KATA</h1>
-        <button onclick="showPage('level-page')" class="w-full bg-blue-500 text-white py-6 rounded-3xl font-bold text-xl mb-6 shadow-xl">MULAI</button>
-        <button onclick="showPage('parent-page')" class="text-gray-500 underline">Menu Orang Tua</button>
-    </div>
-
-    <div id="level-page" class="page max-w-md mx-auto mt-10">
-        <h2 class="text-2xl font-bold text-center mb-6">Pilih Level</h2>
-        <div id="level-list" class="grid grid-cols-1 gap-4"></div>
-        <button onclick="showPage('home-page')" class="w-full mt-8 text-gray-500">Kembali</button>
-    </div>
-
-    <div id="game-page" class="page max-w-md mx-auto mt-10">
-        <div class="flex justify-between font-bold mb-6 text-blue-800">
-            <span id="score-display">Skor: 0</span>
-            <span id="level-display">Level: 1</span>
+<div id="app-container">
+    
+    <!-- LAYAR 1: LOGIN (Input Nama) -->
+    <div id="screen-login" class="screen active justify-center items-center">
+        <div class="bg-white p-6 rounded-3xl shadow-xl w-full max-w-sm text-center border-4 border-yellow-400">
+            <i class="fa-solid fa-star text-5xl text-yellow-400 star-pulse mb-4"></i>
+            <h1 class="text-3xl font-bold text-blue-600 mb-2 leading-tight">AISYAHKU<br>HIJAIYAH</h1>
+            <p class="text-gray-500 mb-6 font-semibold">Mari belajar huruf hijaiyah!</p>
+            
+            <input type="text" id="player-name-input" placeholder="Siapa namamu?" class="w-full px-4 py-3 rounded-2xl border-2 border-blue-200 text-center text-lg font-bold text-blue-700 mb-4 focus:outline-none focus:border-blue-500 placeholder-blue-300">
+            
+            <input type="password" id="password-input" placeholder="Kata Sandi (Password)" class="w-full px-4 py-3 rounded-2xl border-2 border-blue-200 text-center text-lg font-bold text-blue-700 mb-6 focus:outline-none focus:border-blue-500 placeholder-blue-300">
+            
+            <button onclick="login()" class="btn-3d w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-3 px-6 rounded-2xl text-xl shadow-lg">
+                Masuk <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
         </div>
-        <div id="word-display" class="text-4xl font-black text-center py-12 bg-white rounded-3xl shadow-inner border-4 border-blue-200 mb-8 text-blue-600">...</div>
-        <div id="options" class="grid grid-cols-1 gap-4"></div>
     </div>
 
-    <div id="report-page" class="page max-w-md mx-auto mt-10 p-8 bg-white rounded-3xl shadow-xl text-center">
-        <h2 class="text-3xl font-bold mb-4 text-blue-600">Hasil Belajar</h2>
-        <p class="text-lg">Benar: <span id="correct-count" class="text-green-500 font-bold">0</span></p>
-        <p class="text-lg mb-6">Salah: <span id="wrong-count" class="text-red-500 font-bold">0</span></p>
-        <button onclick="showPage('home-page')" class="w-full bg-blue-500 text-white py-4 rounded-xl font-bold">Selesai</button>
+    <!-- LAYAR 2: MENU UTAMA -->
+    <div id="screen-menu" class="screen justify-between items-center py-10">
+        <div class="text-center w-full">
+            <div class="bg-white/30 backdrop-blur-sm rounded-full py-2 px-6 inline-block mb-6 shadow-sm border border-white/50">
+                <p class="text-blue-800 font-bold">Halo, <span id="display-player-name" class="text-blue-900 text-lg">Anak Pintar</span>! 👋</p>
+            </div>
+            
+            <h1 class="text-4xl font-extrabold text-white drop-shadow-md mb-8 animate-bounce-slight">
+                AISYAHKU<br>HIJAIYAH
+            </h1>
+            
+            <div class="space-y-4 w-full max-w-xs mx-auto">
+                <button onclick="showScreen('screen-levels')" class="btn-3d w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-4 px-6 rounded-2xl text-xl shadow-lg flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-play text-2xl"></i> Mulai Bermain
+                </button>
+                
+                <button onclick="showLeaderboard()" class="btn-3d w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-6 rounded-2xl text-xl shadow-lg flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-chart-simple text-2xl"></i> Lihat Skor
+                </button>
+                
+                <button onclick="toggleMusic()" class="btn-3d w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-2xl text-lg shadow-lg flex items-center justify-center gap-3">
+                    <i id="music-icon" class="fa-solid fa-music"></i> Musik: Mati
+                </button>
+            </div>
+        </div>
+        
+        <div class="mt-auto">
+            <button onclick="resetData()" class="text-red-500 font-bold bg-white/50 px-4 py-2 rounded-full text-sm hover:bg-white">
+                <i class="fa-solid fa-trash"></i> Reset Data
+            </button>
+        </div>
     </div>
 
-    <div id="parent-page" class="page max-w-md mx-auto mt-10 text-center">
-        <h2 class="text-2xl font-bold mb-8">Menu Orang Tua</h2>
-        <button onclick="showPage('home-page')" class="w-full bg-gray-200 py-4 rounded-xl mb-4">Kembali</button>
-        <button onclick="clearAllData()" class="w-full bg-red-500 text-white py-4 rounded-xl font-bold">Clear All Data</button>
+    <!-- LAYAR 3: PILIH LEVEL -->
+    <div id="screen-levels" class="screen">
+        <div class="flex items-center mb-6">
+            <button onclick="showScreen('screen-menu')" class="bg-white/40 text-blue-900 w-10 h-10 rounded-full flex items-center justify-center font-bold btn-3d">
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <h2 class="text-2xl font-bold text-white ml-4 drop-shadow-md">Pilih Level</h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 overflow-y-auto pb-4">
+            <!-- Level 1 -->
+            <button onclick="startLevel(1)" class="btn-3d bg-white rounded-2xl p-4 flex items-center border-4 border-green-400 shadow-md">
+                <div class="bg-green-400 text-white w-14 h-14 rounded-full flex items-center justify-center text-2xl font-bold mr-4">1</div>
+                <div class="text-left flex-1">
+                    <h3 class="text-xl font-bold text-gray-800">Huruf Dasar</h3>
+                    <p class="text-sm text-gray-500">Alif sampai Dzal</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-yellow-400 text-sm"><i class="fa-solid fa-star"></i> Skor</div>
+                    <div id="score-lv-1" class="font-bold text-gray-700">0/100</div>
+                </div>
+            </button>
+
+            <!-- Level 2 -->
+            <button onclick="startLevel(2)" class="btn-3d bg-white rounded-2xl p-4 flex items-center border-4 border-blue-400 shadow-md">
+                <div class="bg-blue-400 text-white w-14 h-14 rounded-full flex items-center justify-center text-2xl font-bold mr-4">2</div>
+                <div class="text-left flex-1">
+                    <h3 class="text-xl font-bold text-gray-800">Menengah</h3>
+                    <p class="text-sm text-gray-500">Ra sampai Fa</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-yellow-400 text-sm"><i class="fa-solid fa-star"></i> Skor</div>
+                    <div id="score-lv-2" class="font-bold text-gray-700">0/100</div>
+                </div>
+            </button>
+
+            <!-- Level 3 -->
+            <button onclick="startLevel(3)" class="btn-3d bg-white rounded-2xl p-4 flex items-center border-4 border-purple-400 shadow-md">
+                <div class="bg-purple-400 text-white w-14 h-14 rounded-full flex items-center justify-center text-2xl font-bold mr-4">3</div>
+                <div class="text-left flex-1">
+                    <h3 class="text-xl font-bold text-gray-800">Lanjutan</h3>
+                    <p class="text-sm text-gray-500">Qaf sampai Ya</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-yellow-400 text-sm"><i class="fa-solid fa-star"></i> Skor</div>
+                    <div id="score-lv-3" class="font-bold text-gray-700">0/100</div>
+                </div>
+            </button>
+
+            <!-- Level 4 -->
+            <button onclick="startLevel(4)" class="btn-3d bg-white rounded-2xl p-4 flex items-center border-4 border-yellow-400 shadow-md">
+                <div class="bg-yellow-400 text-white w-14 h-14 rounded-full flex items-center justify-center text-2xl font-bold mr-4">4</div>
+                <div class="text-left flex-1">
+                    <h3 class="text-xl font-bold text-gray-800">Campuran</h3>
+                    <p class="text-sm text-gray-500">Semua Huruf Acak</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-yellow-400 text-sm"><i class="fa-solid fa-star"></i> Skor</div>
+                    <div id="score-lv-4" class="font-bold text-gray-700">0/100</div>
+                </div>
+            </button>
+        </div>
     </div>
 
-    <script>
-        let state = { curLevel: 1, score: 0, qIdx: 0, corr: 0, wr: 0 };
-        const data = {
-            1: [
-                {q: "KU...", a: "DA", o: ["DA", "CI", "LA"]},
-                {q: "SA...", a: "PI", o: ["PI", "TO", "JA"]},
-                {q: "BU...", a: "KU", o: ["KU", "MA", "DA"]},
-                {q: "BO...", a: "LA", o: ["LA", "DA", "KU"]},
-                {q: "MA...", a: "TA", o: ["TA", "JA", "PI"]},
-                {q: "ME...", a: "JA", o: ["JA", "TA", "DA"]},
-                {q: "BA...", a: "JU", o: ["JU", "LA", "PI"]},
-                {q: "TO...", a: "PI", o: ["PI", "DA", "MA"]},
-                {q: "SU...", a: "DA", o: ["DA", "CI", "LA"]},
-                {q: "JA...", a: "RI", o: ["RI", "MA", "TA"]}
-            ]
+    <!-- LAYAR 4: GAMEPLAY -->
+    <div id="screen-game" class="screen">
+        <!-- Header Game -->
+        <div class="flex justify-between items-center mb-4 bg-white/40 p-3 rounded-2xl shadow-sm">
+            <div class="font-bold text-blue-900">
+                Level <span id="game-level-display">1</span>
+            </div>
+            <div class="font-bold text-yellow-900 bg-yellow-300 px-3 py-1 rounded-full flex items-center gap-1">
+                <i class="fa-solid fa-star"></i> <span id="game-score-display">0</span>
+            </div>
+            <button onclick="quitGame()" class="text-red-500 bg-white w-8 h-8 rounded-full font-bold btn-3d">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Progress dan Timer -->
+        <div class="mb-4">
+            <div class="flex justify-between text-sm font-bold text-blue-800 mb-1">
+                <span>Soal: <span id="game-question-count">1/10</span></span>
+                <span><i class="fa-solid fa-clock"></i> <span id="game-timer">15</span>s</span>
+            </div>
+            <!-- Progress bar waktu -->
+            <div class="w-full bg-white/50 rounded-full h-3">
+                <div id="timer-bar" class="bg-red-500 h-3 rounded-full transition-all duration-1000" style="width: 100%"></div>
+            </div>
+        </div>
+
+        <!-- Area Pertanyaan -->
+        <div class="flex-1 flex flex-col justify-center">
+            <div class="text-center bg-white rounded-3xl p-6 shadow-lg border-4 border-white mb-6 relative">
+                <div class="absolute -top-5 left-1/2 transform -translate-x-1/2 bg-blue-500 text-white font-bold px-4 py-1 rounded-full text-sm">
+                    Lanjutkan Hijaiyah
+                </div>
+                <div class="flex justify-center items-center gap-4 mt-4 arabic-text text-6xl text-gray-800" id="question-arabic">
+                    <!-- Diisi JS -->
+                </div>
+                <div class="flex justify-center items-center gap-6 mt-2 text-xl font-bold text-blue-600 uppercase tracking-widest" id="question-latin">
+                    <!-- Diisi JS -->
+                </div>
+            </div>
+
+            <!-- Opsi Jawaban -->
+            <div class="grid grid-cols-2 gap-4" id="options-container">
+                <!-- Tombol Opsi akan di-generate oleh JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- OVERLAY FEEDBACK (Benar/Salah) -->
+    <div id="feedback-overlay">
+        <div id="feedback-content" class="bg-white rounded-3xl p-8 text-center max-w-[80%] transform transition-transform scale-0">
+            <div id="feedback-icon" class="text-6xl mb-4"></div>
+            <h2 id="feedback-title" class="text-3xl font-extrabold mb-2"></h2>
+            <p id="feedback-message" class="text-lg text-gray-600 font-semibold mb-4"></p>
+            <div id="feedback-score-add" class="text-2xl font-bold text-yellow-500 hidden">+10 Poin</div>
+        </div>
+    </div>
+
+    <!-- LAYAR 5: HASIL LEVEL -->
+    <div id="screen-result" class="screen justify-center items-center">
+        <div class="bg-white rounded-3xl p-6 w-full text-center shadow-2xl border-4 border-yellow-400">
+            <h2 class="text-3xl font-extrabold text-blue-600 mb-2">Selamat!</h2>
+            <p class="text-gray-500 font-semibold mb-4">Nilai Anda di Level <span id="result-level">1</span></p>
+            
+            <div id="result-stars" class="text-4xl text-yellow-400 mb-4 flex justify-center gap-2">
+                <!-- Bintang diisi JS -->
+            </div>
+            
+            <div class="text-5xl font-extrabold text-gray-800 mb-6">
+                <span id="result-score">90</span><span class="text-2xl text-gray-400">/100</span>
+            </div>
+            
+            <div class="bg-blue-50 text-blue-800 p-3 rounded-xl mb-6 font-bold" id="result-message">
+                🏆 Hebat! Kamu lulus level ini!
+            </div>
+
+            <div class="space-y-3">
+                <button id="btn-next-level" onclick="goToNextLevel()" class="btn-3d w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-2xl text-lg shadow-lg">
+                    Lanjut Level Berikutnya <i class="fa-solid fa-forward ml-2"></i>
+                </button>
+                <button onclick="showScreen('screen-levels')" class="btn-3d w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-3 px-6 rounded-2xl text-lg shadow-lg">
+                    Kembali ke Menu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LAYAR 6: SERTIFIKAT (Tamat) -->
+    <div id="screen-certificate" class="screen justify-center items-center bg-yellow-50">
+        <div class="cert-border w-full max-w-sm">
+            <div class="text-yellow-500 text-5xl mb-2"><i class="fa-solid fa-medal"></i></div>
+            <h2 class="text-2xl font-extrabold text-gray-800 mb-1">SERTIFIKAT</h2>
+            <p class="text-sm text-gray-500 mb-4">PENGHARGAAN HIJAIYAH</p>
+            
+            <p class="text-sm text-gray-600">Diberikan kepada:</p>
+            <h3 id="cert-name" class="text-3xl font-bold text-blue-600 my-2 border-b-2 border-blue-200 inline-block px-4 pb-1">Nama</h3>
+            
+            <p class="text-sm text-gray-600 mt-4 mb-2">Telah menyelesaikan semua level <br><b>Aisyahku Hijaiyah</b> dengan total skor:</p>
+            <div class="text-4xl font-extrabold text-yellow-500 mb-6" id="cert-score">400</div>
+            
+            <button onclick="showScreen('screen-menu')" class="btn-3d bg-blue-500 text-white font-bold py-2 px-6 rounded-full">
+                Main Lagi
+            </button>
+        </div>
+    </div>
+
+    <!-- LAYAR 7: LEADERBOARD / SKOR -->
+    <div id="screen-leaderboard" class="screen">
+        <div class="flex items-center mb-6">
+            <button onclick="showScreen('screen-menu')" class="bg-white/40 text-blue-900 w-10 h-10 rounded-full flex items-center justify-center font-bold btn-3d">
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <h2 class="text-2xl font-bold text-white ml-4 drop-shadow-md">Riwayat Skor</h2>
+        </div>
+        
+        <div class="bg-white rounded-3xl p-6 shadow-lg flex-1">
+            <div class="flex justify-between items-center border-b-2 border-gray-100 pb-3 mb-3">
+                <span class="font-bold text-gray-600">Level 1 (Dasar)</span>
+                <span class="font-extrabold text-blue-600" id="hist-lv-1">0</span>
+            </div>
+            <div class="flex justify-between items-center border-b-2 border-gray-100 pb-3 mb-3">
+                <span class="font-bold text-gray-600">Level 2 (Menengah)</span>
+                <span class="font-extrabold text-blue-600" id="hist-lv-2">0</span>
+            </div>
+            <div class="flex justify-between items-center border-b-2 border-gray-100 pb-3 mb-3">
+                <span class="font-bold text-gray-600">Level 3 (Lanjut)</span>
+                <span class="font-extrabold text-blue-600" id="hist-lv-3">0</span>
+            </div>
+            <div class="flex justify-between items-center border-b-2 border-gray-100 pb-3 mb-3">
+                <span class="font-bold text-gray-600">Level 4 (Campuran)</span>
+                <span class="font-extrabold text-blue-600" id="hist-lv-4">0</span>
+            </div>
+            
+            <div class="mt-6 bg-yellow-100 rounded-2xl p-4 text-center border-2 border-yellow-300">
+                <div class="text-sm text-yellow-700 font-bold mb-1">TOTAL SKOR KESELURUHAN</div>
+                <div class="text-4xl font-extrabold text-yellow-600" id="hist-total">0</div>
+                <div class="text-xs text-yellow-600 mt-1">Maksimal: 400</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATA HIJAIYAH ---
+    const hijaiyahData = [
+        { arabic: 'ا', latin: 'alif' }, { arabic: 'ب', latin: 'ba' }, { arabic: 'ت', latin: 'ta' }, { arabic: 'ث', latin: 'tsa' },
+        { arabic: 'ج', latin: 'jim' }, { arabic: 'ح', latin: 'ha' }, { arabic: 'خ', latin: 'kha' }, { arabic: 'د', latin: 'dal' },
+        { arabic: 'ذ', latin: 'dzal' }, { arabic: 'ر', latin: 'ra' }, { arabic: 'ز', latin: 'zai' }, { arabic: 'س', latin: 'sin' },
+        { arabic: 'ش', latin: 'syin' }, { arabic: 'ص', latin: 'shad' }, { arabic: 'ض', latin: 'dhad' }, { arabic: 'ط', latin: 'tha' },
+        { arabic: 'ظ', latin: 'zha' }, { arabic: 'ع', latin: 'ain' }, { arabic: 'غ', latin: 'ghain' }, { arabic: 'ف', latin: 'fa' },
+        { arabic: 'ق', latin: 'qaf' }, { arabic: 'ك', latin: 'kaf' }, { arabic: 'ل', latin: 'lam' }, { arabic: 'م', latin: 'mim' },
+        { arabic: 'ن', latin: 'nun' }, { arabic: 'هـ', latin: 'ha' }, { arabic: 'و', latin: 'wau' }, { arabic: 'ي', latin: 'ya' }
+    ];
+
+    // --- STATE APLIKASI ---
+    let appState = {
+        playerName: '',
+        scores: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        musicEnabled: false
+    };
+
+    let gameState = {
+        level: 1,
+        questions: [],
+        currentIndex: 0,
+        score: 0,
+        timer: null,
+        timeLeft: 15,
+        isAnswered: false
+    };
+
+    // --- AUDIO SYSTEM (Tone.js) ---
+    let synth;
+    let bgmSequence;
+
+    function initAudio() {
+        if (!synth) {
+            // Synth untuk efek suara
+            synth = new Tone.PolySynth(Tone.Synth).toDestination();
+            synth.volume.value = -10;
+
+            // Setup BGM sederhana
+            const bgmSynth = new Tone.PolySynth(Tone.FMSynth).toDestination();
+            bgmSynth.volume.value = -20;
+            
+            const melody = [
+                {"time": "0:0:0", "note": "C4", "duration": "8n"},
+                {"time": "0:0:2", "note": "E4", "duration": "8n"},
+                {"time": "0:1:0", "note": "G4", "duration": "8n"},
+                {"time": "0:1:2", "note": "C5", "duration": "4n"},
+                {"time": "0:2:0", "note": "G4", "duration": "8n"},
+                {"time": "0:2:2", "note": "E4", "duration": "8n"},
+            ];
+            
+            bgmSequence = new Tone.Part(function(time, value){
+                bgmSynth.triggerAttackRelease(value.note, value.duration, time);
+            }, melody);
+            bgmSequence.loop = true;
+            bgmSequence.loopEnd = "1m";
+            Tone.Transport.bpm.value = 100;
+        }
+    }
+
+    function toggleMusic() {
+        initAudio();
+        appState.musicEnabled = !appState.musicEnabled;
+        const icon = document.getElementById('music-icon');
+        const btn = icon.parentElement;
+
+        if (appState.musicEnabled) {
+            Tone.start();
+            Tone.Transport.start();
+            bgmSequence.start(0);
+            icon.className = 'fa-solid fa-music';
+            btn.className = 'btn-3d w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-2xl text-lg shadow-lg flex items-center justify-center gap-3';
+            btn.innerHTML = '<i class="fa-solid fa-music"></i> Musik: Nyala';
+        } else {
+            Tone.Transport.stop();
+            bgmSequence.stop();
+            icon.className = 'fa-solid fa-music-slash';
+            btn.className = 'btn-3d w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-2xl text-lg shadow-lg flex items-center justify-center gap-3';
+            btn.innerHTML = '<i class="fa-solid fa-music-slash"></i> Musik: Mati';
+        }
+    }
+
+    function playSound(type) {
+        if (!synth) return;
+        if (Tone.context.state !== 'running') Tone.context.resume();
+        
+        const now = Tone.now();
+        if (type === 'correct') {
+            // Akor ceria
+            synth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "8n", now);
+        } else if (type === 'wrong') {
+            // Nada rendah turun
+            synth.triggerAttackRelease("C3", "8n", now);
+            synth.triggerAttackRelease("G2", "4n", now + 0.2);
+        } else if (type === 'click') {
+            synth.triggerAttackRelease("G4", "16n", now);
+        }
+    }
+
+    // --- INISIALISASI & UTILITAS UI ---
+    window.onload = () => {
+        loadData();
+        if (appState.playerName) {
+            document.getElementById('display-player-name').innerText = appState.playerName;
+            showScreen('screen-menu');
+        } else {
+            showScreen('screen-login');
+        }
+        updateLevelScoresUI();
+    };
+
+    function showScreen(screenId) {
+        playSound('click');
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function showMessage(msg) {
+        // Pengganti alert()
+        const div = document.createElement('div');
+        div.className = 'fixed top-10 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-6 py-2 rounded-full shadow-lg z-50 animate-bounce-slight font-bold';
+        div.innerText = msg;
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 2500);
+    }
+
+    // --- MANAJEMEN DATA ---
+    function loadData() {
+        const saved = localStorage.getItem('aisyahku_hijaiyah_data');
+        if (saved) {
+            appState = JSON.parse(saved);
+            // Validasi format jika versi lama
+            if(!appState.scores) appState.scores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem('aisyahku_hijaiyah_data', JSON.stringify(appState));
+        updateLevelScoresUI();
+    }
+
+    function login() {
+        const name = document.getElementById('player-name-input').value.trim();
+        const password = document.getElementById('password-input').value;
+
+        if (!name) {
+            showMessage('Tulis namamu dulu ya!');
+            return;
+        }
+
+        if (password !== 'aisyahpintar') {
+            showMessage('Kata sandi salah! Coba lagi ya.');
+            return;
+        }
+        
+        // Memulai Audio Context pada interaksi pengguna pertama
+        initAudio();
+        Tone.start();
+
+        appState.playerName = name;
+        saveData();
+        document.getElementById('display-player-name').innerText = name;
+        showScreen('screen-menu');
+    }
+
+    function resetData() {
+        const confirmBox = document.createElement('div');
+        confirmBox.className = 'fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4';
+        confirmBox.innerHTML = `
+            <div class="bg-white p-6 rounded-3xl text-center max-w-sm w-full">
+                <i class="fa-solid fa-triangle-exclamation text-5xl text-red-500 mb-4"></i>
+                <h3 class="text-xl font-bold mb-2">Hapus Semua Data?</h3>
+                <p class="text-gray-600 mb-6">Skor dan namamu akan hilang.</p>
+                <div class="flex gap-4">
+                    <button id="btn-cancel-reset" class="flex-1 bg-gray-200 text-gray-700 font-bold py-2 rounded-xl">Batal</button>
+                    <button id="btn-confirm-reset" class="flex-1 bg-red-500 text-white font-bold py-2 rounded-xl">Hapus</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(confirmBox);
+
+        document.getElementById('btn-cancel-reset').onclick = () => confirmBox.remove();
+        document.getElementById('btn-confirm-reset').onclick = () => {
+            localStorage.removeItem('aisyahku_hijaiyah_data');
+            appState = { playerName: '', scores: { 1: 0, 2: 0, 3: 0, 4: 0 }, musicEnabled: false };
+            document.getElementById('player-name-input').value = '';
+            document.getElementById('password-input').value = '';
+            confirmBox.remove();
+            showScreen('screen-login');
         };
+    }
 
-        for(let l=2; l<=5; l++) {
-            data[l] = Array.from({length: 10}, (_, i) => ({q: "SOAL "+(i+1), a: "AN", o: ["AN", "BU", "DI"]}));
+    function updateLevelScoresUI() {
+        for(let i=1; i<=4; i++) {
+            const el = document.getElementById(`score-lv-${i}`);
+            if(el) el.innerText = `${appState.scores[i] || 0}/100`;
         }
+    }
 
-        function showPage(id) {
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
+    function showLeaderboard() {
+        let total = 0;
+        for(let i=1; i<=4; i++) {
+            const score = appState.scores[i] || 0;
+            document.getElementById(`hist-lv-${i}`).innerText = score;
+            total += score;
         }
+        document.getElementById('hist-total').innerText = total;
+        showScreen('screen-leaderboard');
+    }
 
-        function checkPassword() {
-            if(document.getElementById('main-password').value === 'aisyahpintar') showPage('home-page');
-            else alert("Password Salah!");
-        }
-
-        const levelList = document.getElementById('level-list');
-        [1,2,3,4,5].forEach(i => {
-            const btn = document.createElement('button');
-            btn.className = "p-6 bg-white rounded-2xl font-bold text-lg shadow border-2 border-blue-200";
-            btn.innerText = "Level " + i;
-            btn.onclick = () => startLevel(i);
-            levelList.appendChild(btn);
-        });
-
-        function startLevel(lvl) {
-            state.curLevel = lvl; state.qIdx = 0; state.corr = 0; state.wr = 0;
-            document.getElementById('level-display').innerText = "Level: " + lvl;
-            renderQuestion(); showPage('game-page');
-        }
-
-        function renderQuestion() {
-            if (state.qIdx >= 10) { finishLevel(); return; }
-            const q = data[state.curLevel][state.qIdx];
-            document.getElementById('word-display').innerText = q.q;
-            const container = document.getElementById('options');
-            container.innerHTML = '';
-            q.o.forEach(opt => {
-                const btn = document.createElement('button');
-                btn.className = "p-5 bg-blue-100 rounded-2xl font-bold text-xl hover:bg-blue-200";
-                btn.innerText = opt;
-                btn.onclick = () => {
-                    if(opt === q.a) {
-                        state.corr++; createStars();
-                        state.qIdx++; setTimeout(renderQuestion, 600);
-                    } else { alert("Salah! Coba lagi ya."); }
-                };
-                container.appendChild(btn);
+    // --- GAME LOGIC ---
+    
+    function generateQuestions(level) {
+        let qs = [];
+        for (let i = 0; i < 10; i++) {
+            let startIdx;
+            // Menentukan rentang huruf berdasarkan level
+            if (level === 1) startIdx = Math.floor(Math.random() * 8); // index 0-7
+            else if (level === 2) startIdx = Math.floor(Math.random() * 8) + 8; // index 8-15
+            else if (level === 3) startIdx = Math.floor(Math.random() * 8) + 16; // index 16-23
+            else startIdx = Math.floor(Math.random() * 26); // Campuran 0-25
+            
+            // Pertanyaan: huruf[i], huruf[i+1] -> Jawaban: huruf[i+2]
+            let qLetters = [hijaiyahData[startIdx], hijaiyahData[startIdx+1]];
+            let correctAnswer = hijaiyahData[startIdx+2];
+            
+            // Generate Pengecoh (Distractors)
+            let options = [correctAnswer];
+            while(options.length < 4) {
+                let randomLetter = hijaiyahData[Math.floor(Math.random() * hijaiyahData.length)];
+                // Hindari duplikasi dalam opsi
+                let isDuplicate = options.some(opt => opt.arabic === randomLetter.arabic);
+                if (!isDuplicate) {
+                    options.push(randomLetter);
+                }
+            }
+            
+            // Acak urutan opsi (Fisher-Yates)
+            for (let j = options.length - 1; j > 0; j--) {
+                const k = Math.floor(Math.random() * (j + 1));
+                [options[j], options[k]] = [options[k], options[j]];
+            }
+            
+            qs.push({
+                sequence: qLetters,
+                answer: correctAnswer,
+                options: options
             });
         }
+        return qs;
+    }
 
-        function createStars() {
-            for(let i=0; i<8; i++) {
-                const s = document.createElement('div');
-                s.className = 'star'; s.innerText = '⭐';
-                s.style.left = (Math.random()*80 + 10) + 'vw';
-                document.body.appendChild(s);
-                setTimeout(() => s.remove(), 1000);
+    function startLevel(level) {
+        initAudio(); // Pastikan audio aktif
+        gameState.level = level;
+        gameState.score = 0;
+        gameState.currentIndex = 0;
+        gameState.questions = generateQuestions(level);
+        
+        document.getElementById('game-level-display').innerText = level;
+        updateGameHeaderUI();
+        
+        showScreen('screen-game');
+        loadQuestion();
+    }
+
+    function updateGameHeaderUI() {
+        document.getElementById('game-score-display').innerText = gameState.score;
+        document.getElementById('game-question-count').innerText = `${gameState.currentIndex + 1}/10`;
+    }
+
+    function loadQuestion() {
+        if (gameState.currentIndex >= 10) {
+            endLevel();
+            return;
+        }
+
+        gameState.isAnswered = false;
+        updateGameHeaderUI();
+        
+        const q = gameState.questions[gameState.currentIndex];
+        
+        // Render Pertanyaan
+        const arabContainer = document.getElementById('question-arabic');
+        const latinContainer = document.getElementById('question-latin');
+        
+        arabContainer.innerHTML = `
+            <span>${q.sequence[0].arabic}</span>
+            <span class="text-gray-300 text-3xl">-</span>
+            <span>${q.sequence[1].arabic}</span>
+            <span class="text-gray-300 text-3xl">-</span>
+            <span class="text-blue-500 animate-pulse">؟</span>
+        `;
+        
+        latinContainer.innerHTML = `
+            <span>${q.sequence[0].latin}</span>
+            <span class="text-gray-300 text-sm">-</span>
+            <span>${q.sequence[1].latin}</span>
+            <span class="text-gray-300 text-sm">-</span>
+            <span class="text-blue-500">?</span>
+        `;
+
+        // Render Opsi (A, B, C, D)
+        const labels = ['A', 'B', 'C', 'D'];
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-3d bg-white border-2 border-blue-200 rounded-2xl p-4 flex flex-col items-center justify-center hover:bg-blue-50 hover:border-blue-400 focus:outline-none';
+            btn.onclick = () => checkAnswer(opt, btn);
+            btn.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center mb-2 self-start absolute ml-2 mt-2" style="position: absolute; margin-top: -30px; margin-left: -60px;">${labels[index]}</div>
+                <div class="arabic-text text-4xl text-gray-800 mb-1">${opt.arabic}</div>
+                <div class="text-sm font-bold text-gray-500 uppercase">${opt.latin}</div>
+            `;
+            // Penyesuaian tata letak label A/B/C/D agar tidak tumpang tindih
+            btn.style.position = 'relative';
+            btn.querySelector('.w-8').style.position = 'absolute';
+            btn.querySelector('.w-8').style.top = '10px';
+            btn.querySelector('.w-8').style.left = '10px';
+            btn.querySelector('.w-8').style.margin = '0';
+
+            optionsContainer.appendChild(btn);
+        });
+
+        // Start Timer
+        gameState.timeLeft = 15;
+        updateTimerUI();
+        clearInterval(gameState.timer);
+        gameState.timer = setInterval(tickTimer, 1000);
+    }
+
+    function tickTimer() {
+        if (gameState.isAnswered) return;
+        
+        gameState.timeLeft--;
+        updateTimerUI();
+        
+        if (gameState.timeLeft <= 0) {
+            clearInterval(gameState.timer);
+            showFeedback(false, "Waktu Habis!");
+        }
+    }
+
+    function updateTimerUI() {
+        document.getElementById('game-timer').innerText = gameState.timeLeft;
+        const percent = (gameState.timeLeft / 15) * 100;
+        const bar = document.getElementById('timer-bar');
+        bar.style.width = `${percent}%`;
+        
+        if (percent > 50) bar.className = 'bg-green-500 h-3 rounded-full transition-all duration-1000';
+        else if (percent > 20) bar.className = 'bg-yellow-500 h-3 rounded-full transition-all duration-1000';
+        else bar.className = 'bg-red-500 h-3 rounded-full transition-all duration-1000 animate-pulse';
+    }
+
+    function checkAnswer(selectedOption, btnElement) {
+        if (gameState.isAnswered) return;
+        gameState.isAnswered = true;
+        clearInterval(gameState.timer);
+        
+        const q = gameState.questions[gameState.currentIndex];
+        const isCorrect = selectedOption.arabic === q.answer.arabic;
+        
+        // Highlight jawaban
+        if (isCorrect) {
+            btnElement.classList.replace('border-blue-200', 'border-green-500');
+            btnElement.classList.add('bg-green-100');
+            gameState.score += 10;
+            document.getElementById('game-score-display').innerText = gameState.score;
+        } else {
+            btnElement.classList.replace('border-blue-200', 'border-red-500');
+            btnElement.classList.add('bg-red-100');
+        }
+        
+        showFeedback(isCorrect);
+    }
+
+    function showFeedback(isCorrect, customMsg = null) {
+        const overlay = document.getElementById('feedback-overlay');
+        const content = document.getElementById('feedback-content');
+        const icon = document.getElementById('feedback-icon');
+        const title = document.getElementById('feedback-title');
+        const msg = document.getElementById('feedback-message');
+        const scoreAdd = document.getElementById('feedback-score-add');
+        
+        overlay.classList.add('active');
+        
+        // Reset transform untuk animasi pop
+        content.classList.remove('scale-100');
+        void content.offsetWidth; // trigger reflow
+        
+        if (isCorrect) {
+            playSound('correct');
+            triggerConfetti();
+            icon.innerHTML = '<i class="fa-solid fa-face-laugh-beam text-green-500"></i>';
+            title.innerText = "Hebat!";
+            title.className = "text-4xl font-extrabold mb-2 text-green-500";
+            msg.innerText = "Jawaban Kamu Benar!";
+            scoreAdd.classList.remove('hidden');
+        } else {
+            playSound('wrong');
+            icon.innerHTML = '<i class="fa-solid fa-face-sad-tear text-red-500"></i>';
+            title.innerText = "Yahhh...";
+            title.className = "text-4xl font-extrabold mb-2 text-red-500";
+            msg.innerText = customMsg || "Ayo Coba Lagi!";
+            scoreAdd.classList.add('hidden');
+        }
+        
+        content.classList.add('scale-100');
+        
+        // Lanjut soal berikutnya setelah delay
+        setTimeout(() => {
+            overlay.classList.remove('active');
+            content.classList.remove('scale-100');
+            gameState.currentIndex++;
+            loadQuestion();
+        }, 2500);
+    }
+
+    function triggerConfetti() {
+        // Efek Bintang Berjatuhan (Confetti dengan bentuk bintang)
+        var duration = 2000;
+        var end = Date.now() + duration;
+
+        (function frame() {
+            confetti({
+                particleCount: 5,
+                angle: 60,
+                spread: 55,
+                origin: { x: 0 },
+                colors: ['#FFD700', '#FFA500', '#FFF8DC'],
+                shapes: ['star']
+            });
+            confetti({
+                particleCount: 5,
+                angle: 120,
+                spread: 55,
+                origin: { x: 1 },
+                colors: ['#FFD700', '#FFA500', '#FFF8DC'],
+                shapes: ['star']
+            });
+
+            if (Date.now() < end) {
+                requestAnimationFrame(frame);
             }
-        }
+        }());
+    }
 
-        function finishLevel() {
-            document.getElementById('correct-count').innerText = state.corr;
-            document.getElementById('wrong-count').innerText = state.wr;
-            showPage('report-page');
-        }
+    function quitGame() {
+        clearInterval(gameState.timer);
+        showScreen('screen-levels');
+    }
 
-        function clearAllData() { localStorage.clear(); location.reload(); }
-    </script>
+    function endLevel() {
+        // Simpan skor tertinggi
+        if (gameState.score > appState.scores[gameState.level]) {
+            appState.scores[gameState.level] = gameState.score;
+            saveData();
+        }
+        
+        // Siapkan Layar Hasil
+        document.getElementById('result-level').innerText = gameState.level;
+        document.getElementById('result-score').innerText = gameState.score;
+        
+        // Hitung Bintang (0-5)
+        const starsCount = Math.round(gameState.score / 20);
+        let starsHTML = '';
+        for(let i=0; i<5; i++) {
+            if(i < starsCount) starsHTML += '<i class="fa-solid fa-star text-yellow-400 star-pulse"></i>';
+            else starsHTML += '<i class="fa-regular fa-star text-gray-300"></i>';
+        }
+        document.getElementById('result-stars').innerHTML = starsHTML;
+        
+        const msgBox = document.getElementById('result-message');
+        const nextBtn = document.getElementById('btn-next-level');
+        
+        if (gameState.score >= 60) {
+            msgBox.innerHTML = '🏆 Luar Biasa! Kamu berhasil!';
+            msgBox.className = 'bg-green-50 text-green-800 p-3 rounded-xl mb-6 font-bold text-lg';
+            if (gameState.level < 4) {
+                nextBtn.style.display = 'block';
+                triggerConfetti();
+            } else {
+                nextBtn.style.display = 'block';
+                nextBtn.innerHTML = '<i class="fa-solid fa-medal"></i> Lihat Sertifikat';
+                nextBtn.onclick = showCertificate;
+                triggerConfetti();
+            }
+        } else {
+            msgBox.innerHTML = '💡 Tetap semangat, yuk ulangi lagi!';
+            msgBox.className = 'bg-orange-50 text-orange-800 p-3 rounded-xl mb-6 font-bold text-lg';
+            nextBtn.style.display = 'none';
+        }
+        
+        showScreen('screen-result');
+    }
+
+    function goToNextLevel() {
+        if(gameState.level < 4) {
+            startLevel(gameState.level + 1);
+        } else {
+            showCertificate();
+        }
+    }
+
+    function showCertificate() {
+        let totalScore = appState.scores[1] + appState.scores[2] + appState.scores[3] + appState.scores[4];
+        document.getElementById('cert-name').innerText = appState.playerName;
+        document.getElementById('cert-score').innerText = totalScore;
+        
+        // Kembang api sertifikat
+        setTimeout(() => {
+            confetti({
+                particleCount: 150,
+                spread: 100,
+                origin: { y: 0.6 },
+                shapes: ['star', 'circle']
+            });
+        }, 500);
+        
+        showScreen('screen-certificate');
+    }
+</script>
 </body>
 </html>
