@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AISYAHKU – Lanjut Kata</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .page { display: none; }
+        .page.active { display: block; }
+        .star { position: fixed; font-size: 24px; animation: starFall 1s linear forwards; pointer-events: none; z-index: 100; }
+        @keyframes starFall { 0% { transform: translateY(-50px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
+    </style>
+</head>
+<body class="bg-blue-50 min-h-screen font-sans p-4">
+
+    <div id="login-page" class="page active max-w-md mx-auto mt-20 text-center">
+        <h1 class="text-4xl font-bold mb-8 text-blue-600">🔐 AISYAHKU</h1>
+        <input type="password" id="main-password" placeholder="Masukkan Password" class="p-4 w-full rounded-2xl border-2 border-blue-200 mb-4 text-center">
+        <button onclick="checkPassword()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg">MASUK</button>
+    </div>
+
+    <div id="home-page" class="page max-w-md mx-auto mt-10 text-center">
+        <h1 class="text-3xl font-bold mb-8 text-blue-800">AISYAHKU – LANJUT KATA</h1>
+        <button onclick="showPage('level-page')" class="w-full bg-blue-500 text-white py-6 rounded-3xl font-bold text-xl mb-6 shadow-xl">MULAI</button>
+        <button onclick="showPage('parent-page')" class="text-gray-500 underline">Menu Orang Tua</button>
+    </div>
+
+    <div id="level-page" class="page max-w-md mx-auto mt-10">
+        <h2 class="text-2xl font-bold text-center mb-6">Pilih Level</h2>
+        <div id="level-list" class="grid grid-cols-1 gap-4"></div>
+        <button onclick="showPage('home-page')" class="w-full mt-8 text-gray-500">Kembali</button>
+    </div>
+
+    <div id="game-page" class="page max-w-md mx-auto mt-10">
+        <div class="flex justify-between font-bold mb-6 text-blue-800">
+            <span id="score-display">Skor: 0</span>
+            <span id="level-display">Level: 1</span>
+        </div>
+        <div id="word-display" class="text-4xl font-black text-center py-12 bg-white rounded-3xl shadow-inner border-4 border-blue-200 mb-8 text-blue-600">...</div>
+        <div id="options" class="grid grid-cols-1 gap-4"></div>
+    </div>
+
+    <div id="report-page" class="page max-w-md mx-auto mt-10 p-8 bg-white rounded-3xl shadow-xl text-center">
+        <h2 class="text-3xl font-bold mb-4 text-blue-600">Hasil Belajar</h2>
+        <p class="text-lg">Benar: <span id="correct-count" class="text-green-500 font-bold">0</span></p>
+        <p class="text-lg mb-6">Salah: <span id="wrong-count" class="text-red-500 font-bold">0</span></p>
+        <button onclick="showPage('home-page')" class="w-full bg-blue-500 text-white py-4 rounded-xl font-bold">Selesai</button>
+    </div>
+
+    <div id="parent-page" class="page max-w-md mx-auto mt-10 text-center">
+        <h2 class="text-2xl font-bold mb-8">Menu Orang Tua</h2>
+        <button onclick="showPage('home-page')" class="w-full bg-gray-200 py-4 rounded-xl mb-4">Kembali</button>
+        <button onclick="clearAllData()" class="w-full bg-red-500 text-white py-4 rounded-xl font-bold">Clear All Data</button>
+    </div>
+
+    <script>
+        let state = { curLevel: 1, score: 0, qIdx: 0, corr: 0, wr: 0 };
+        const data = {
+            1: [
+                {q: "KU...", a: "DA", o: ["DA", "CI", "LA"]},
+                {q: "SA...", a: "PI", o: ["PI", "TO", "JA"]},
+                {q: "BU...", a: "KU", o: ["KU", "MA", "DA"]},
+                {q: "BO...", a: "LA", o: ["LA", "DA", "KU"]},
+                {q: "MA...", a: "TA", o: ["TA", "JA", "PI"]},
+                {q: "ME...", a: "JA", o: ["JA", "TA", "DA"]},
+                {q: "BA...", a: "JU", o: ["JU", "LA", "PI"]},
+                {q: "TO...", a: "PI", o: ["PI", "DA", "MA"]},
+                {q: "SU...", a: "DA", o: ["DA", "CI", "LA"]},
+                {q: "JA...", a: "RI", o: ["RI", "MA", "TA"]}
+            ]
+        };
+
+        for(let l=2; l<=5; l++) {
+            data[l] = Array.from({length: 10}, (_, i) => ({q: "SOAL "+(i+1), a: "AN", o: ["AN", "BU", "DI"]}));
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function checkPassword() {
+            if(document.getElementById('main-password').value === 'aisyahpintar') showPage('home-page');
+            else alert("Password Salah!");
+        }
+
+        const levelList = document.getElementById('level-list');
+        [1,2,3,4,5].forEach(i => {
+            const btn = document.createElement('button');
+            btn.className = "p-6 bg-white rounded-2xl font-bold text-lg shadow border-2 border-blue-200";
+            btn.innerText = "Level " + i;
+            btn.onclick = () => startLevel(i);
+            levelList.appendChild(btn);
+        });
+
+        function startLevel(lvl) {
+            state.curLevel = lvl; state.qIdx = 0; state.corr = 0; state.wr = 0;
+            document.getElementById('level-display').innerText = "Level: " + lvl;
+            renderQuestion(); showPage('game-page');
+        }
+
+        function renderQuestion() {
+            if (state.qIdx >= 10) { finishLevel(); return; }
+            const q = data[state.curLevel][state.qIdx];
+            document.getElementById('word-display').innerText = q.q;
+            const container = document.getElementById('options');
+            container.innerHTML = '';
+            q.o.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "p-5 bg-blue-100 rounded-2xl font-bold text-xl hover:bg-blue-200";
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    if(opt === q.a) {
+                        state.corr++; createStars();
+                        state.qIdx++; setTimeout(renderQuestion, 600);
+                    } else { alert("Salah! Coba lagi ya."); }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function createStars() {
+            for(let i=0; i<8; i++) {
+                const s = document.createElement('div');
+                s.className = 'star'; s.innerText = '⭐';
+                s.style.left = (Math.random()*80 + 10) + 'vw';
+                document.body.appendChild(s);
+                setTimeout(() => s.remove(), 1000);
+            }
+        }
+
+        function finishLevel() {
+            document.getElementById('correct-count').innerText = state.corr;
+            document.getElementById('wrong-count').innerText = state.wr;
+            showPage('report-page');
+        }
+
+        function clearAllData() { localStorage.clear(); location.reload(); }
+    </script>
+</body>
+</html>
